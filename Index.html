@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Mug Trivia</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #faf8f5; color: #222; max-width: 480px; margin: 0 auto; padding: 24px 18px; text-align: center; }
+  .badge { display: inline-block; background: #ffe4b5; color: #8a4b00; font-weight: 700; font-size: 12px; padding: 5px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+  h1 { font-size: 24px; margin: 12px 0 6px; }
+  p.cat { color: #777; font-size: 13px; margin: 0 0 18px; font-weight: 600; text-transform: uppercase; }
+  .question { font-size: 19px; font-weight: 600; line-height: 1.4; margin-bottom: 22px; background: #fff; padding: 18px; border-radius: 14px; border: 1px solid #e0dcd5; }
+  .btn { display: block; width: 100%; background: #fff; border: 2px solid #e0dcd5; border-radius: 14px; padding: 15px; margin-bottom: 12px; font-size: 16px; text-align: left; cursor: pointer; transition: 0.2s; line-height: 1.35; }
+  .btn:hover { border-color: #999; }
+  .btn.correct { background: #e6fffa; border-color: #38a169; color: #22543d; font-weight: 700; }
+  .btn.wrong { background: #fde8e8; border-color: #e53e3e; color: #742a2a; }
+  #result { display: none; margin-top: 18px; padding: 16px; background: #fff; border-radius: 14px; border: 1px solid #e0dcd5; font-size: 15px; }
+</style>
+</head>
+<body>
+  <div class="badge" id="day-label">Today's Mug Trivia</div>
+  <h1>Daily Brain Teaser</h1>
+  <p class="cat" id="category">Loading today's question...</p>
+  <div class="question" id="question">Brewing today's trivia...</div>
+  <div id="options"></div>
+  <div id="result"></div>
+
+<script>
+const today = new Date();
+const dateKey = today.toISOString().slice(0, 10);
+document.getElementById("day-label").innerText = today.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+function decodeHTML(html) {
+  const txt = document.createElement("textarea");
+  txt.innerHTML = html;
+  return txt.value;
+}
+
+function seededRandom(seed) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+function renderQuestion(qObj) {
+  document.getElementById("category").innerText = decodeHTML(qObj.category);
+  document.getElementById("question").innerText = decodeHTML(qObj.question);
+  const optionsDiv = document.getElementById("options");
+  const resultDiv = document.getElementById("result");
+  optionsDiv.innerHTML = "";
+
+  const allAnswers = [...qObj.incorrect_answers, qObj.correct_answer];
+  allAnswers.sort((a, b) => seededRandom(dateKey + a) - seededRandom(dateKey + b));
+
+  allAnswers.forEach(ans => {
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.innerText = decodeHTML(ans);
+    btn.onclick = () => {
+      document.querySelectorAll(".btn").forEach(b => {
+        if (b.innerText === decodeHTML(qObj.correct_answer)) b.classList.add("correct");
+        else if (b === btn) b.classList.add("wrong");
+        b.disabled = true;
+      });
+      const isRight = ans === qObj.correct_answer;
+      resultDiv.innerHTML = isRight
+        ? "<strong>Spot on!</strong> Come back tomorrow for a brand-new question."
+        : "<strong>Not quite!</strong> The correct answer is <strong>" + decodeHTML(qObj.correct_answer) + "</strong>. Come back tomorrow for a new one!";
+      resultDiv.style.display = "block";
+    };
+    optionsDiv.appendChild(btn);
+  });
+}
+
+async function loadDailyTrivia() {
+  const cached = localStorage.getItem("mug_trivia_" + dateKey);
+  if (cached) {
+    renderQuestion(JSON.parse(cached));
+    return;
+  }
+  try {
+    const apiBase = "https://opentdb.com";
+    const apiPath = "/api.php?amount=1&type=multiple";
+    const res = await fetch(apiBase + apiPath);
+    const data = await res.json();
+    if (data.results && data.results.length > 0) {
+      localStorage.setItem("mug_trivia_" + dateKey, JSON.stringify(data.results[0]));
+      renderQuestion(data.results[0]);
+      return;
+    }
+  } catch (e) {}
+  renderQuestion({
+    category: "General Knowledge",
+    question: "Which animal is the only mammal capable of true sustained flight?",
+    correct_answer: "Bat",
+    incorrect_answers: ["Flying squirrel", "Sugar glider", "Colugo"]
+  });
+}
+
+loadDailyTrivia();
+</script>
+</body>
+</html>
