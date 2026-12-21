@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,12 +30,6 @@ const today = new Date();
 const dateKey = today.toISOString().slice(0, 10);
 document.getElementById("day-label").innerText = today.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
-function decodeHTML(html) {
-  const txt = document.createElement("textarea");
-  txt.innerHTML = html;
-  return txt.value;
-}
-
 function seededRandom(seed) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < seed.length; i++) {
@@ -46,29 +40,30 @@ function seededRandom(seed) {
 }
 
 function renderQuestion(qObj) {
-  document.getElementById("category").innerText = decodeHTML(qObj.category);
-  document.getElementById("question").innerText = decodeHTML(qObj.question);
+  const cleanCat = (qObj.category || "General Knowledge").replace(/_/g, " ");
+  document.getElementById("category").innerText = cleanCat;
+  document.getElementById("question").innerText = qObj.question.text;
   const optionsDiv = document.getElementById("options");
   const resultDiv = document.getElementById("result");
   optionsDiv.innerHTML = "";
 
-  const allAnswers = [...qObj.incorrect_answers, qObj.correct_answer];
+  const allAnswers = [...qObj.incorrectAnswers, qObj.correctAnswer];
   allAnswers.sort((a, b) => seededRandom(dateKey + a) - seededRandom(dateKey + b));
 
   allAnswers.forEach(ans => {
     const btn = document.createElement("button");
     btn.className = "btn";
-    btn.innerText = decodeHTML(ans);
+    btn.innerText = ans;
     btn.onclick = () => {
       document.querySelectorAll(".btn").forEach(b => {
-        if (b.innerText === decodeHTML(qObj.correct_answer)) b.classList.add("correct");
+        if (b.innerText === qObj.correctAnswer) b.classList.add("correct");
         else if (b === btn) b.classList.add("wrong");
         b.disabled = true;
       });
-      const isRight = ans === qObj.correct_answer;
+      const isRight = ans === qObj.correctAnswer;
       resultDiv.innerHTML = isRight
         ? "<strong>Spot on!</strong> Come back tomorrow for a brand-new question."
-        : "<strong>Not quite!</strong> The correct answer is <strong>" + decodeHTML(qObj.correct_answer) + "</strong>. Come back tomorrow for a new one!";
+        : "<strong>Not quite!</strong> The correct answer is <strong>" + qObj.correctAnswer + "</strong>. Come back tomorrow for a new one!";
       resultDiv.style.display = "block";
     };
     optionsDiv.appendChild(btn);
@@ -76,27 +71,27 @@ function renderQuestion(qObj) {
 }
 
 async function loadDailyTrivia() {
-  const cached = localStorage.getItem("mug_trivia_" + dateKey);
+  const cached = localStorage.getItem("au_mug_trivia_" + dateKey);
   if (cached) {
     renderQuestion(JSON.parse(cached));
     return;
   }
   try {
-    const apiBase = "https://opentdb.com";
-    const apiPath = "/api.php?amount=1&type=multiple";
+    const apiBase = "https://the-trivia-api.com";
+    const apiPath = "/v2/questions?limit=1&region=AU&difficulties=easy,medium";
     const res = await fetch(apiBase + apiPath);
     const data = await res.json();
-    if (data.results && data.results.length > 0) {
-      localStorage.setItem("mug_trivia_" + dateKey, JSON.stringify(data.results[0]));
-      renderQuestion(data.results[0]);
+    if (Array.isArray(data) && data.length > 0) {
+      localStorage.setItem("au_mug_trivia_" + dateKey, JSON.stringify(data[0]));
+      renderQuestion(data[0]);
       return;
     }
   } catch (e) {}
   renderQuestion({
     category: "General Knowledge",
-    question: "Which animal is the only mammal capable of true sustained flight?",
-    correct_answer: "Bat",
-    incorrect_answers: ["Flying squirrel", "Sugar glider", "Colugo"]
+    question: { text: "Which Australian animal is the only known species to produce cube-shaped poo?" },
+    correctAnswer: "Wombat",
+    incorrectAnswers: ["Platypus", "Echidna", "Quokka"]
   });
 }
 
