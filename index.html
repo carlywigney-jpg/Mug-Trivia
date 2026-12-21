@@ -9,26 +9,130 @@
   .badge { display: inline-block; background: #ffe4b5; color: #8a4b00; font-weight: 700; font-size: 12px; padding: 5px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
   h1 { font-size: 24px; margin: 12px 0 6px; }
   p.cat { color: #777; font-size: 13px; margin: 0 0 18px; font-weight: 600; text-transform: uppercase; }
-  .question { font-size: 19px; font-weight: 600; line-height: 1.4; margin-bottom: 22px; background: #fff; padding: 18px; border-radius: 14px; border: 1px solid #e0dcd5; }
+  .question { font-size: 18px; font-weight: 600; line-height: 1.4; margin-bottom: 20px; background: #fff; padding: 18px; border-radius: 14px; border: 1px solid #e0dcd5; }
   .btn { display: block; width: 100%; background: #fff; border: 2px solid #e0dcd5; border-radius: 14px; padding: 15px; margin-bottom: 12px; font-size: 16px; text-align: left; cursor: pointer; transition: 0.2s; line-height: 1.35; }
   .btn:hover { border-color: #999; }
   .btn.correct { background: #e6fffa; border-color: #38a169; color: #22543d; font-weight: 700; }
   .btn.wrong { background: #fde8e8; border-color: #e53e3e; color: #742a2a; }
-  #result { display: none; margin-top: 18px; padding: 16px; background: #fff; border-radius: 14px; border: 1px solid #e0dcd5; font-size: 15px; }
+  #result { display: none; margin-top: 18px; padding: 16px; background: #fff; border-radius: 14px; border: 1px solid #e0dcd5; font-size: 15px; text-align: left; line-height: 1.5; }
 </style>
 </head>
 <body>
   <div class="badge" id="day-label">Today's Mug Trivia</div>
-  <h1>Daily Brain Teaser</h1>
-  <p class="cat" id="category">Loading today's question...</p>
-  <div class="question" id="question">Brewing today's trivia...</div>
+  <h1 id="main-title">Daily Brain Teaser</h1>
+  <p class="cat" id="category">Loading...</p>
+  <div class="question" id="question">Brewing today's challenge...</div>
   <div id="options"></div>
   <div id="result"></div>
 
 <script>
 const today = new Date();
 const dateKey = today.toISOString().slice(0, 10);
+const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 86400000);
 document.getElementById("day-label").innerText = today.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+const mythRounds = [
+  { items: [
+    { text: "Bulls become enraged specifically when they see the colour red.", lie: true },
+    { text: "Wombats are the only known animals that produce cube-shaped poo.", lie: false },
+    { text: "Octopuses have three hearts and blue blood.", lie: false }
+  ], info: "The Lie: Bulls are colour-blind to red! They charge at the movement of the cape, not its colour." },
+  { items: [
+    { text: "Sharks existed on Earth before trees evolved.", lie: false },
+    { text: "Bats are completely blind and navigate only by sonar.", lie: true },
+    { text: "Honey in sealed jars can remain edible for thousands of years.", lie: false }
+  ], info: "The Lie: Bats are not blind! Most bats actually have quite good eyesight alongside echolocation." },
+  { items: [
+    { text: "Goldfish have a memory span of only three seconds.", lie: true },
+    { text: "Oxford University is older than the Aztec Empire.", lie: false },
+    { text: "Hot water can sometimes freeze faster than cold water.", lie: false }
+  ], info: "The Lie: Goldfish can remember things for months and can even be trained to recognise shapes and feeding times." },
+  { items: [
+    { text: "Lightning never strikes the same place twice.", lie: true },
+    { text: "Venus spins clockwise, opposite to most other planets.", lie: false },
+    { text: "Bananas are botanically berries, while strawberries are not.", lie: false }
+  ], info: "The Lie: Lightning frequently hits tall buildings repeatedly—the Empire State Building is struck around 20–25 times a year." },
+  { items: [
+    { text: "Humans only use 10% of their brains.", lie: true },
+    { text: "Sea otters hold hands while sleeping so they don't drift apart.", lie: false },
+    { text: "A day on Venus is longer than a year on Venus.", lie: false }
+  ], info: "The Lie: Brain scans show we use virtually every part of our brain throughout a normal day." },
+  { items: [
+    { text: "Vikings wore horned helmets into battle.", lie: true },
+    { text: "Scotland’s national animal is the unicorn.", lie: false },
+    { text: "Peanuts are legumes, not true nuts.", lie: false }
+  ], info: "The Lie: There is no historical evidence Vikings wore horned helmets—that myth came from 19th-century opera costumes." },
+  { items: [
+    { text: "Touching a baby bird makes its mother reject it due to human scent.", lie: true },
+    { text: "Flamingos are naturally grey and turn pink from their diet.", lie: false },
+    { text: "A group of flamingos is called a flamboyance.", lie: false }
+  ], info: "The Lie: Most birds have a limited sense of smell and won't abandon a chick just because a human touched it." },
+  { items: [
+    { text: "Cracking your knuckles directly causes arthritis.", lie: true },
+    { text: "Koalas have fingerprints almost indistinguishable from humans.", lie: false },
+    { text: "Sloths can hold their breath underwater longer than dolphins.", lie: false }
+  ], info: "The Lie: Studies show knuckle-cracking pops harmless gas bubbles in joint fluid and does not cause arthritis." },
+  { items: [
+    { text: "Napoleon Bonaparte was unusually short for his era.", lie: true },
+    { text: "Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid.", lie: false },
+    { text: "Cows have best friends and get stressed when separated.", lie: false }
+  ], info: "The Lie: Napoleon was about 5'7\" (170 cm), which was average or slightly above average for a Frenchman in the early 1800s." },
+  { items: [
+    { text: "Chameleons change colour mainly to blend into whatever they touch.", lie: true },
+    { text: "Platypuses glow blue-green under ultraviolet light.", lie: false },
+    { text: "Butterflies taste with their feet.", lie: false }
+  ], info: "The Lie: Chameleons change colour primarily to regulate body temperature and communicate mood or territory." },
+  { items: [
+    { text: "Ostriches bury their heads in the sand when scared.", lie: true },
+    { text: "Polar bears have black skin underneath their translucent fur.", lie: false },
+    { text: "A shrimp's heart is located in its head.", lie: false }
+  ], info: "The Lie: Ostriches never bury their heads—they lower them to turn eggs in shallow ground nests, which looks like burying from afar." },
+  { items: [
+    { text: "Sugar makes children clinically hyperactive.", lie: true },
+    { text: "The Eiffel Tower grows up to 15 cm taller in summer due to heat expansion.", lie: false },
+    { text: "Tigers have striped skin, not just striped fur.", lie: false }
+  ], info: "The Lie: Studies consistently show sugar does not cause hyperactivity—party excitement usually does!" },
+  { items: [
+    { text: "Carrots were bred to give humans night vision.", lie: true },
+    { text: "Avocados are single-seeded berries.", lie: false },
+    { text: "Ketchup was sold in the 1830s as a medicine for indigestion.", lie: false }
+  ], info: "The Lie: The 'carrots give night vision' story was WWII British propaganda to hide the invention of airborne radar." },
+  { items: [
+    { text: "The Great Wall of China is easily visible from the Moon with the naked eye.", lie: true },
+    { text: "Nintendo was founded in 1889 as a playing-card company.", lie: false },
+    { text: "Hippos secrete a reddish oily fluid that acts as natural sunscreen.", lie: false }
+  ], info: "The Lie: Astronauts have confirmed the Great Wall is too narrow to see from the Moon without telescopic lenses." },
+  { items: [
+    { text: "A penny dropped from a skyscraper can kill someone on the footpath.", lie: true },
+    { text: "Pineapples take roughly two to three years to grow a single fruit.", lie: false },
+    { text: "A fluffy white cloud can weigh more than 500 tonnes.", lie: false }
+  ], info: "The Lie: Because a penny is flat and light, air resistance slows its fall so it would only sting, not fatally injure." },
+  { items: [
+    { text: "You swallow an average of eight spiders a year in your sleep.", lie: true },
+    { text: "Wombat burrows can connect into underground networks up to 30 metres long.", lie: false },
+    { text: "Sea cucumbers breathe through their bottoms.", lie: false }
+  ], info: "The Lie: Spiders avoid sleeping humans due to breathing vibrations and heartbeats—that '8 spiders' stat was a 1990s internet hoax." },
+  { items: [
+    { text: "Dogs only see the world in black and white.", lie: true },
+    { text: "A group of pugs is called a grumble.", lie: false },
+    { text: "Dalmatian puppies are born completely white and develop spots later.", lie: false }
+  ], info: "The Lie: Dogs actually see shades of blue and yellow—similar to human red-green colour blindness." },
+  { items: [
+    { text: "Dropping a frog in boiling water makes it jump out, while slowly heating water won't.", lie: true },
+    { text: "Frogs absorb water directly through their skin rather than drinking with their mouths.", lie: false },
+    { text: "Some frogs can survive being frozen solid over winter.", lie: false }
+  ], info: "The Lie: Biologists confirmed any normal frog will leap out as soon as water gets uncomfortably warm!" },
+  { items: [
+    { text: "Shaving makes your hair grow back thicker and darker.", lie: true },
+    { text: "Human fingernails grow faster than toenails.", lie: false },
+    { text: "Your nose and ears never completely stop changing shape as you age.", lie: false }
+  ], info: "The Lie: Shaving cuts hair cleanly at the surface, leaving a blunt tip that feels stubbly—it doesn't change hair thickness or colour." },
+  { items: [
+    { text: "Bananas grow on tall wooden trees.", lie: true },
+    { text: "Australia is wider than the Moon.", lie: false },
+    { text: "There are more fake flamingos in the world than real ones.", lie: false }
+  ], info: "The Lie: Banana plants are actually giant herbs—their 'trunks' are tightly wrapped leaf stalks, not wood!" }
+];
 
 function seededRandom(seed) {
   let h = 2166136261 >>> 0;
@@ -39,10 +143,38 @@ function seededRandom(seed) {
   return ((h >>> 0) % 10000) / 10000;
 }
 
-function renderQuestion(qObj) {
+function renderMyths() {
+  const round = mythRounds[Math.floor(dayOfYear / 2) % mythRounds.length];
+  document.getElementById("main-title").innerText = "Two Truths & One Lie";
+  document.getElementById("category").innerText = "Common Misconceptions";
+  document.getElementById("question").innerText = "Tap the statement below that is a common myth:";
+
+  const optionsDiv = document.getElementById("options");
+  const resultDiv = document.getElementById("result");
+  optionsDiv.innerHTML = "";
+
+  round.items.forEach(item => {
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.innerText = item.text;
+    btn.onclick = () => {
+      document.querySelectorAll(".btn").forEach((b, i) => {
+        b.classList.add(round.items[i].lie ? "wrong" : "correct");
+        b.disabled = true;
+      });
+      resultDiv.innerHTML = (item.lie ? "<strong>Spot on!</strong> " : "<strong>Not quite!</strong> ") + round.info;
+      resultDiv.style.display = "block";
+    };
+    optionsDiv.appendChild(btn);
+  });
+}
+
+function renderTrivia(qObj) {
   const cleanCat = (qObj.category || "General Knowledge").replace(/_/g, " ");
+  document.getElementById("main-title").innerText = "Daily Pub Trivia";
   document.getElementById("category").innerText = cleanCat;
   document.getElementById("question").innerText = qObj.question.text;
+
   const optionsDiv = document.getElementById("options");
   const resultDiv = document.getElementById("result");
   optionsDiv.innerHTML = "";
@@ -62,32 +194,36 @@ function renderQuestion(qObj) {
       });
       const isRight = ans === qObj.correctAnswer;
       resultDiv.innerHTML = isRight
-        ? "<strong>Spot on!</strong> Come back tomorrow for a brand-new question."
-        : "<strong>Not quite!</strong> The correct answer is <strong>" + qObj.correctAnswer + "</strong>. Come back tomorrow for a new one!";
+        ? "<strong>Spot on!</strong> Tomorrow's challenge is Two Truths & One Lie."
+        : "<strong>Not quite!</strong> The correct answer is <strong>" + qObj.correctAnswer + "</strong>. Tomorrow's challenge is Two Truths & One Lie!";
       resultDiv.style.display = "block";
     };
     optionsDiv.appendChild(btn);
   });
 }
 
-async function loadDailyTrivia() {
-  const cached = localStorage.getItem("au_mug_trivia_" + dateKey);
+async function startDailyChallenge() {
+  if (dayOfYear % 2 === 1) {
+    renderMyths();
+    return;
+  }
+  const cached = localStorage.getItem("easy_au_trivia_" + dateKey);
   if (cached) {
-    renderQuestion(JSON.parse(cached));
+    renderTrivia(JSON.parse(cached));
     return;
   }
   try {
     const apiBase = "https://the-trivia-api.com";
-    const apiPath = "/v2/questions?limit=1&region=AU&difficulties=easy,medium";
+    const apiPath = "/v2/questions?limit=1&region=AU&difficulties=easy";
     const res = await fetch(apiBase + apiPath);
     const data = await res.json();
     if (Array.isArray(data) && data.length > 0) {
-      localStorage.setItem("au_mug_trivia_" + dateKey, JSON.stringify(data[0]));
-      renderQuestion(data[0]);
+      localStorage.setItem("easy_au_trivia_" + dateKey, JSON.stringify(data[0]));
+      renderTrivia(data[0]);
       return;
     }
   } catch (e) {}
-  renderQuestion({
+  renderTrivia({
     category: "General Knowledge",
     question: { text: "Which Australian animal is the only known species to produce cube-shaped poo?" },
     correctAnswer: "Wombat",
@@ -95,7 +231,7 @@ async function loadDailyTrivia() {
   });
 }
 
-loadDailyTrivia();
+startDailyChallenge();
 </script>
 </body>
 </html>
